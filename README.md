@@ -3,7 +3,17 @@
 這個專案是一個 **2-way partitioning**（將 cells 分到 DieA / DieB）的小型實作，核心使用 **Fiduccia–Mattheyses (FM) 演算法** 來最小化 **cut size**（跨分割的 net 數量），同時遵守兩個 die 的 **面積 / utilization constraint**。
 
 > 主要入口：`Partitioning.cpp`  
-> 核心演算法：`FiducciaMattheysesAgorithm.h`（檔名含拼字 *Agorithm*，請勿改名以免 include 失敗）
+> 核心演算法：`FiducciaMattheysesAgorithm.h`
+
+---
+
+## Fiduccia–Mattheyses (FM) flowchart
+![flowchart](./images/flowchart.jpg)
+
+### 這份實作的大方向（對照原始 FM 概念）
+- 先做一次初始切分（by area 或 random）
+- 一個 pass 中反覆「挑 gain 最大且可行的 cell」→ move → lock → 更新 gain
+- pass 結束後，選擇使 cutsize 最小的那段 move prefix 作為本輪結果
 
 ---
 
@@ -102,32 +112,6 @@ Cell C2
 Cell C3
 ```
 
----
-
-## Fiduccia–Mattheyses (FM) 示意圖
-
-下面用 **Mermaid** 畫一個 FM 典型流程圖（GitHub / GitLab 大多可直接渲染）：
-
-```mermaid
-flowchart TD
-    A[讀入 Tech/Die/Cells/Nets] --> B[建立初始 Partition: DieA / DieB]
-    B --> C[計算每個 Cell 的 Gain<br/>(Δcutsize)]
-    C --> D[建立 Bucket List / Gain Table<br/>依 gain 分類]
-    D --> E{還有可移動且不違反 constraint 的 cell?}
-    E -- 有 --> F[挑選目前最大 gain 的 cell]
-    F --> G[Move cell 到另一側<br/>並 Lock 住]
-    G --> H[更新受影響 nets 與鄰居 cells 的 gain]
-    H --> D
-    E -- 沒有 --> I[完成一個 Pass<br/>找最佳 prefix move 序列]
-    I --> J{cutsize 有改善?}
-    J -- 有 --> K[套用最佳 prefix 結果<br/>開始下一個 Pass]
-    J -- 沒有 --> L[停止 / 輸出最終 partition]
-```
-
-### 這份實作的大方向（對照原始 FM 概念）
-- 先做一次初始切分（by area 或 random）
-- 一個 pass 中反覆「挑 gain 最大且可行的 cell」→ move → lock → 更新 gain
-- pass 結束後，選擇使 cutsize 最小的那段 move prefix 作為本輪結果
 - 若仍可改善則繼續下一輪；否則停止（程式也支援多次 `optimizePartitioning()` 迭代）
 
 ---
@@ -143,12 +127,4 @@ flowchart TD
 
 ## 常見注意事項
 
-- Windows / Visual Studio：若遇到 `std::filesystem` 相關錯誤，請確認編譯器版本與 C++17 設定
-- `FiducciaMattheysesAgorithm.h` 檔名拼字目前如此，include 時需一致
 - 若 input 中有找不到的 cell / net 格式不符，會丟 `runtime_error`
-
----
-
-## License
-
-若你有要放到 GitHub 公開，建議補一個 LICENSE（MIT / Apache-2.0 等）。
